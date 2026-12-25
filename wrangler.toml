@@ -1,12 +1,22 @@
-# Configuration Cloudflare Pages de Simboard.
-# Le bucket R2 ci-dessous doit exister dans ton compte Cloudflare
+# Configuration Cloudflare de Simboard (Worker + fichiers statiques).
+# Le bucket R2 ci-dessous doit exister dans le compte Cloudflare
 # (R2 Object Storage > Create bucket > simboard-cc-files).
-# Si le déploiement Git ignore ce fichier, ajoute le même binding à la
-# main : Pages > simboard > Settings > Functions > R2 bucket bindings
-# (nom de variable : CC_FILES, bucket : simboard-cc-files), puis redéploie.
-name = "simboard"
+name = "simsboard"
+main = "worker.js"
 compatibility_date = "2026-12-25"
-pages_build_output_dir = "dist"
+
+# Le site construit par Vite est servi tel quel ; les adresses inconnues
+# renvoient la page principale (application monopage).
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+# Valeurs publiques Supabase (la clé publishable est faite pour être
+# publique ; la sécurité vient des règles RLS de la base).
+[vars]
+VITE_SUPABASE_URL = "https://zezxrmqcsxevzejhcczd.supabase.co"
+VITE_SUPABASE_ANON_KEY = "sb_publishable_1ipDKAfBFapOWT8E-MEFuQ_8toHSBHg"
 
 [[r2_buckets]]
 binding = "CC_FILES"

@@ -1,0 +1,13 @@
+# Configuration Cloudflare Pages de Simboard.
+# Le bucket R2 ci-dessous doit exister dans ton compte Cloudflare
+# (R2 Object Storage > Create bucket > simboard-cc-files).
+# Si le déploiement Git ignore ce fichier, ajoute le même binding à la
+# main : Pages > simboard > Settings > Functions > R2 bucket bindings
+# (nom de variable : CC_FILES, bucket : simboard-cc-files), puis redéploie.
+name = "simboard"
+compatibility_date = "2026-12-25"
+pages_build_output_dir = "dist"
+
+[[r2_buckets]]
+binding = "CC_FILES"
+bucket_name = "simboard-cc-files"

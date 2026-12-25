@@ -819,6 +819,7 @@ function Auth({ t, lang, go, flash, fail }) {
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState('');
 
   const submit = async (e) => {
     e.preventDefault();
@@ -832,20 +833,47 @@ function Auth({ t, lang, go, flash, fail }) {
                              display_name: username.trim() } },
         });
         if (error) throw error;
-        flash(data.session
-          ? (lang === 'fr' ? 'Bienvenue sur Simboard 🎉' : 'Welcome to Simboard 🎉')
-          : (lang === 'fr'
-              ? 'Compte créé : confirme ton e-mail, puis connecte-toi.'
-              : 'Account created: confirm your email, then log in.'));
+        if (!data.session) {
+          // Confirmation par e-mail requise : on reste sur cette page avec
+          // des instructions claires, au lieu d'un message fugace.
+          setSentTo(email);
+          setBusy(false);
+          return;
+        }
+        flash(lang === 'fr' ? 'Bienvenue sur Simboard 🎉' : 'Welcome to Simboard 🎉');
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) {
+          if (/confirm/i.test(error.message || '')) {
+            setSentTo(email);
+            setBusy(false);
+            return;
+          }
+          throw error;
+        }
         flash(lang === 'fr' ? 'Bon retour 🎉' : 'Welcome back 🎉');
       }
       go('home');
     } catch (err) { fail(err); }
     setBusy(false);
   };
+
+  if (sentTo) {
+    return (
+      <section className="formcard">
+        <h1>{lang === 'fr' ? '📬 Vérifie ta boîte mail' : '📬 Check your inbox'}</h1>
+        <p>{lang === 'fr'
+          ? <>Ton compte est créé, mais il faut d'abord confirmer ton adresse e-mail. On vient d'envoyer un lien de confirmation à <strong>{sentTo}</strong>.</>
+          : <>Your account is created, but you first need to confirm your email address. We just sent a confirmation link to <strong>{sentTo}</strong>.</>}</p>
+        <p>{lang === 'fr'
+          ? '1. Ouvre l’e-mail de confirmation (pense à regarder dans les spams). 2. Clique le lien dedans. 3. Reviens ici et connecte-toi avec ton e-mail et ton mot de passe.'
+          : '1. Open the confirmation email (check your spam folder too). 2. Click the link inside. 3. Come back here and log in with your email and password.'}</p>
+        <button className="btn primary big" onClick={() => { setSentTo(''); setMode('login'); }}>
+          {lang === 'fr' ? 'J’ai confirmé, me connecter' : 'I confirmed, log in'}
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section className="formcard">

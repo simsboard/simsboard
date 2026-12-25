@@ -87,7 +87,7 @@ const CATEGORIES = [
 const DEMO_CREATOR = {
   id: '11111111-1111-1111-1111-111111111111', username: 'creatrice-simboard',
   display_name: 'Créatrice Simboard', avatar_color: '#ff5a76', role: 'creator',
-  bio: 'Fondatrice de Simboard — CC Sims 4.', tiktok_url: 'https://www.tiktok.com/@lena.brl0',
+  bio: 'Fondatrice de Simboard — CC Sims 4.', tiktok_url: 'https://www.tiktok.com/@simboard7',
 };
 const DEMO = [
   {
@@ -514,8 +514,8 @@ export default function App() {
           <button onClick={() => go('page', { page: 'legal' })}>{t.legal}</button>
           <button onClick={() => go('page', { page: 'terms' })}>{t.terms}</button>
           <button onClick={() => go('page', { page: 'privacy' })}>{t.privacy}</button>
-          <a href="https://www.tiktok.com/@lena.brl0" target="_blank" rel="noreferrer">
-            TikTok @lena.brl0
+          <a href="https://www.tiktok.com/@simboard7" target="_blank" rel="noreferrer">
+            TikTok @simboard7
           </a>
         </div>
         <p>Simboard — CC Sims 4 · {t.fanNote}</p>
@@ -1676,24 +1676,24 @@ const PAGES = {
     fr: ['À propos de Simboard', [
       'Simboard — CC Sims 4 est le Pinterest des CC, mods et terrains pour Les Sims 4 : découvre les créations par l’image, garde-les dans tes tableaux, suis tes créateurs préférés.',
       'Projet de fan indépendant, non affilié à EA, Maxis ou Les Sims. Les créations appartiennent à leurs créateurs.',
-      'Contact : TikTok @lena.brl0.',
+      'Contact : TikTok @simboard7.',
     ]],
     en: ['About Simboard', [
       'Simboard — CC Sims 4 is the Pinterest for Sims 4 CC, mods and lots: discover creations by image, keep them in boards, follow your favourite creators.',
       'Independent fan project, not affiliated with EA, Maxis or The Sims. Creations belong to their creators.',
-      'Contact: TikTok @lena.brl0.',
+      'Contact: TikTok @simboard7.',
     ]],
   },
   legal: {
     fr: ['Mentions légales (brouillon à compléter)', [
       'Éditeur du site : [nom ou raison sociale à compléter avant ouverture publique].',
-      'Contact : [e-mail de contact à compléter] · TikTok @lena.brl0.',
+      'Contact : [e-mail de contact à compléter] · TikTok @simboard7.',
       'Hébergement : Cloudflare Pages (Cloudflare, Inc.). Base de données et fichiers : Supabase.',
       'Simboard est un projet de fan non affilié à Electronic Arts, Maxis ou Les Sims. Les Sims est une marque d’Electronic Arts.',
     ]],
     en: ['Legal notice (draft to complete)', [
       'Site publisher: [name or company to complete before public opening].',
-      'Contact: [contact email to complete] · TikTok @lena.brl0.',
+      'Contact: [contact email to complete] · TikTok @simboard7.',
       'Hosting: Cloudflare Pages (Cloudflare, Inc.). Database and files: Supabase.',
       'Simboard is a fan project not affiliated with Electronic Arts, Maxis or The Sims. The Sims is a trademark of Electronic Arts.',
     ]],

@@ -30,10 +30,7 @@ a { color: var(--purple); }
   gap: 0.5rem; text-align: left;
 }
 .logo small { display: block; font-size: 0.68rem; font-weight: 600; }
-.plumbob {
-  width: 22px; height: 30px; background: #57d977; flex: none;
-  clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%);
-}
+.logoimg { height: 44px; width: auto; flex: none; }
 .searchbar { flex: 1; min-width: 220px; display: flex; gap: 0.4rem; }
 .searchbar input { border-radius: 999px; }
 .iconbtn {

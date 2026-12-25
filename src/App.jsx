@@ -382,7 +382,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <button className="logo" onClick={() => go('home')}>
-          <span className="plumbob" /> Simboard
+          <img className="logoimg" src="/logo.png" alt="" /> Simboard
           <small>{t.tagline}</small>
         </button>
         <div className="searchbar">
@@ -395,6 +395,9 @@ export default function App() {
         <nav className="topnav">
           <button className="btn primary" onClick={() => requireAccount() && go('publish')}>
             + {t.publish}
+          </button>
+          <button onClick={() => go('requests')}>
+            {lang === 'fr' ? '💡 Demandes' : '💡 Requests'}
           </button>
           {profile ? (
             <>
@@ -501,12 +504,23 @@ export default function App() {
               )}
           </section>
         )}
+        {view.name === 'requests' && (
+          <Requests t={t} lang={lang} profile={profile} go={go}
+            requireAccount={requireAccount} flash={flash} fail={fail} />
+        )}
+        {view.name === 'feedback' && (
+          <Feedback t={t} lang={lang} profile={profile} go={go}
+            requireAccount={requireAccount} flash={flash} fail={fail} />
+        )}
         {view.name === 'premium' && <Premium t={t} lang={lang} go={go} />}
         {view.name === 'page' && <StaticPage t={t} lang={lang} page={view.page} />}
       </main>
 
       <footer>
         <div className="footlinks">
+          <button onClick={() => go('feedback')}>
+            {lang === 'fr' ? '⭐ Donner mon avis' : '⭐ Give feedback'}
+          </button>
           <button onClick={() => go('premium')}>{t.premium}</button>
           <button onClick={() => go('page', { page: 'install' })}>{t.install}</button>
           <button onClick={() => go('page', { page: 'rules' })}>{t.rules}</button>
@@ -818,6 +832,7 @@ function Auth({ t, lang, go, flash, fail }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
+  const [role, setRole] = useState('creator');
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState('');
 
@@ -830,7 +845,7 @@ function Auth({ t, lang, go, flash, fail }) {
         const { data, error } = await supabase.auth.signUp({
           email, password,
           options: { data: { username: username.trim().toLowerCase(),
-                             display_name: username.trim() } },
+                             display_name: username.trim(), role } },
         });
         if (error) throw error;
         if (!data.session) {
@@ -880,11 +895,32 @@ function Auth({ t, lang, go, flash, fail }) {
       <h1>{mode === 'signup' ? t.signup : t.login}</h1>
       <form onSubmit={submit}>
         {mode === 'signup' && (
-          <label>{lang === 'fr' ? 'Pseudo créateur' : 'Creator username'}
-            <input required pattern="[a-zA-Z0-9_.-]{3,30}" value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="ex. simboard-studio" />
-          </label>
+          <>
+            <label>{lang === 'fr' ? 'Pseudo' : 'Username'}
+              <input required pattern="[a-zA-Z0-9_.-]{3,30}" value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="ex. simboard-studio" />
+            </label>
+            <fieldset>
+              <legend>{lang === 'fr' ? 'Je suis…' : 'I am…'}</legend>
+              <label>
+                <input type="radio" name="role" value="creator"
+                  checked={role === 'creator'}
+                  onChange={() => setRole('creator')} />
+                {' '}{lang === 'fr'
+                  ? '🎨 Créatrice / créateur — je publie mes CC'
+                  : '🎨 Creator — I publish my CC'}
+              </label>
+              <label>
+                <input type="radio" name="role" value="player"
+                  checked={role === 'player'}
+                  onChange={() => setRole('player')} />
+                {' '}{lang === 'fr'
+                  ? '🛍️ Consommatrice / consommateur — je télécharge des CC'
+                  : '🛍️ Player — I download CC'}
+              </label>
+            </fieldset>
+          </>
         )}
         <label>E-mail
           <input required type="email" value={email}
@@ -1083,12 +1119,38 @@ function PublishForm({ t, lang, profile, go, existing, flash, fail, reload }) {
             )}
           </span>
         </label>
-        <label>{fr ? 'Images de présentation' : 'Preview images'}
+        <label>{fr ? 'Images de présentation (plusieurs possibles)' : 'Preview images (several allowed)'}
           <input type="file" accept="image/*" multiple
-            onChange={(e) => setImages([...e.target.files])} />
-          <small>{fr ? 'La première image sert de couverture.'
-            : 'The first image is the cover.'}</small>
+            onChange={(e) => {
+              setImages((prev) => [...prev, ...e.target.files]);
+              e.target.value = '';
+            }} />
+          <small>{fr
+            ? 'Clique pour ajouter des images, une par une ou plusieurs à la fois (Cmd + clic pour en sélectionner plusieurs). La première sert de couverture.'
+            : 'Click to add images, one by one or several at once (Cmd + click to select several). The first one is the cover.'}</small>
         </label>
+        {existing?.creation_images?.length > 0 && (
+          <div className="row">
+            {[...existing.creation_images].sort((a, b) => a.sort - b.sort).map((im) => (
+              <img key={im.id} src={im.image_url} alt=""
+                style={{ width: 90, height: 90, objectFit: 'cover', borderRadius: 10 }} />
+            ))}
+          </div>
+        )}
+        {images.length > 0 && (
+          <div className="row">
+            {images.map((f, i) => (
+              <span key={`${f.name}-${i}`} style={{ textAlign: 'center' }}>
+                <img src={URL.createObjectURL(f)} alt={f.name}
+                  style={{ width: 90, height: 90, objectFit: 'cover', borderRadius: 10, display: 'block' }} />
+                <button type="button" className="linkbtn"
+                  onClick={() => setImages(images.filter((_, j) => j !== i))}>
+                  {fr ? 'Retirer' : 'Remove'}
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
         <div className="row">
           <label>{fr ? 'Accès' : 'Access'}
             <select value={form.access} onChange={(e) => set('access', e.target.value)}>
@@ -1615,6 +1677,229 @@ function Admin(p) {
 /* ------------------------------------------------------------------ */
 /* Premium + pages statiques                                           */
 /* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+/* Demandes d'items personnalisés (photo ou texte)                     */
+/* ------------------------------------------------------------------ */
+function Requests({ t, lang, profile, go, requireAccount, flash, fail }) {
+  const fr = lang === 'fr';
+  const [list, setList] = useState([]);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [photo, setPhoto] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const labels = {
+    open: fr ? '🟢 Ouverte' : '🟢 Open',
+    in_progress: fr ? '🟡 En cours' : '🟡 In progress',
+    done: fr ? '✅ Réalisée' : '✅ Done',
+    refused: fr ? '⛔ Refusée' : '⛔ Refused',
+  };
+  const load = useCallback(async () => {
+    if (!isConfigured) return;
+    const { data, error } = await supabase.from('item_requests')
+      .select('*, requester:profiles!item_requests_requester_id_fkey(display_name, username)')
+      .order('created_at', { ascending: false });
+    if (error) { fail(error); return; }
+    setList(data || []);
+  }, [fail]);
+  useEffect(() => { load(); }, [load]);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!requireAccount()) return;
+    setBusy(true);
+    try {
+      let imageUrl = null;
+      if (photo) {
+        const safe = photo.name.replace(/[^\w.-]+/g, '_');
+        const path = `${profile.owner_id}/requests/${Date.now()}-${safe}`;
+        const { error: upErr } = await supabase.storage
+          .from('creation-images').upload(path, photo);
+        if (upErr) throw upErr;
+        imageUrl = supabase.storage.from('creation-images')
+          .getPublicUrl(path).data.publicUrl;
+      }
+      const { error } = await supabase.from('item_requests').insert({
+        requester_id: profile.id, title: title.trim(),
+        description: description.trim(), image_url: imageUrl,
+      });
+      if (error) throw error;
+      setTitle(''); setDescription(''); setPhoto(null);
+      flash(fr ? 'Demande envoyée 🎉 Les créateurs peuvent la voir.'
+               : 'Request sent 🎉 Creators can see it now.');
+      load();
+    } catch (err) { fail(err); }
+    setBusy(false);
+  };
+
+  const setStatus = async (r, status) => {
+    const { error } = await supabase.from('item_requests')
+      .update({ status }).eq('id', r.id);
+    if (error) fail(error); else load();
+  };
+  const remove = async (r) => {
+    const { error } = await supabase.from('item_requests')
+      .delete().eq('id', r.id);
+    if (error) fail(error); else load();
+  };
+
+  return (
+    <section className="page">
+      <h1>{fr ? '💡 Demander un item' : '💡 Request an item'}</h1>
+      <p>{fr
+        ? 'Tu cherches un meuble, un vêtement ou un objet précis pour tes Sims ? Décris-le, ajoute une photo d’inspiration si tu en as une, et les créateurs de Simboard pourront le réaliser.'
+        : 'Looking for a specific piece of furniture, clothing or object for your Sims? Describe it, add an inspiration photo if you have one, and Simboard creators may make it.'}</p>
+      {profile ? (
+        <form className="formcard" onSubmit={submit}>
+          <label>{fr ? 'Qu’est-ce que tu veux ?' : 'What do you want?'}
+            <input required maxLength={120} value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={fr ? 'ex. Canapé velours vert, robe à fleurs…' : 'e.g. Green velvet sofa, floral dress…'} />
+          </label>
+          <label>{fr ? 'Détails (couleurs, style, pour qui…)' : 'Details (colors, style, for whom…)'}
+            <textarea rows={4} maxLength={2000} value={description}
+              onChange={(e) => setDescription(e.target.value)} />
+          </label>
+          <label>{fr ? 'Photo d’inspiration (optionnel)' : 'Inspiration photo (optional)'}
+            <input type="file" accept="image/*"
+              onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
+          </label>
+          {photo && <p>{photo.name}</p>}
+          <button className="btn primary big" disabled={busy}>
+            {fr ? 'Envoyer ma demande' : 'Send my request'}
+          </button>
+        </form>
+      ) : (
+        <div className="empty">
+          <p>{fr ? 'Connecte-toi pour faire une demande.' : 'Log in to make a request.'}</p>
+          <button className="btn primary" onClick={() => go('auth')}>{t.login}</button>
+        </div>
+      )}
+      <h2>{fr ? 'Demandes de la communauté' : 'Community requests'}</h2>
+      {list.length === 0
+        ? <div className="empty"><p>💡</p><p>{fr
+            ? 'Aucune demande pour le moment. Sois la première !'
+            : 'No requests yet. Be the first!'}</p></div>
+        : (
+          <section className="masonry">
+            {list.map((r) => (
+              <article key={r.id} className="card">
+                {r.image_url && <img src={r.image_url} alt={r.title} loading="lazy" />}
+                <div className="cardbody">
+                  <h3>{r.title}</h3>
+                  <p>{labels[r.status] || r.status}</p>
+                  {r.description && <p>{r.description}</p>}
+                  <p>{fr ? 'Demandé par' : 'Requested by'} {r.requester?.display_name || r.requester?.username || '?'}</p>
+                  {(profile?.role === 'admin' || profile?.id === r.requester_id) && (
+                    <div>
+                      {profile?.role === 'admin' && ['open', 'in_progress', 'done', 'refused'].map((s) => (
+                        <button key={s} className="btn small"
+                          onClick={() => setStatus(r, s)}>{labels[s]}</button>
+                      ))}
+                      <button className="btn small" onClick={() => remove(r)}>
+                        {fr ? 'Supprimer' : 'Delete'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Avis et recommandations                                             */
+/* ------------------------------------------------------------------ */
+function Feedback({ t, lang, profile, go, requireAccount, flash, fail }) {
+  const fr = lang === 'fr';
+  const [rating, setRating] = useState(5);
+  const [message, setMessage] = useState('');
+  const [suggestion, setSuggestion] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [list, setList] = useState([]);
+  const load = useCallback(async () => {
+    if (!isConfigured || profile?.role !== 'admin') return;
+    const { data, error } = await supabase.from('site_feedback')
+      .select('*, author:profiles!site_feedback_author_id_fkey(display_name, username)')
+      .order('created_at', { ascending: false });
+    if (!error) setList(data || []);
+  }, [profile]);
+  useEffect(() => { load(); }, [load]);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!requireAccount()) return;
+    setBusy(true);
+    const { error } = await supabase.from('site_feedback').insert({
+      author_id: profile.id, rating,
+      message: message.trim(), suggestion: suggestion.trim(),
+    });
+    setBusy(false);
+    if (error) { fail(error); return; }
+    setMessage(''); setSuggestion('');
+    flash(fr ? 'Merci pour ton avis 💚' : 'Thanks for your feedback 💚');
+    load();
+  };
+
+  return (
+    <section className="page">
+      <h1>{fr ? '⭐ Ton avis compte' : '⭐ Your feedback matters'}</h1>
+      <p>{fr
+        ? 'Dis-nous ce que tu penses de Simboard et ce qu’on devrait améliorer. Tes recommandations nous aident à faire grandir le site.'
+        : 'Tell us what you think of Simboard and what we should improve. Your suggestions help the site grow.'}</p>
+      {profile ? (
+        <form className="formcard" onSubmit={submit}>
+          <label>{fr ? 'Ta note' : 'Your rating'}
+            <span>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" className="linkbtn"
+                  style={{ fontSize: '1.6rem', opacity: n <= rating ? 1 : 0.3 }}
+                  onClick={() => setRating(n)}>⭐</button>
+              ))}
+            </span>
+          </label>
+          <label>{fr ? 'Ton avis sur le site' : 'Your opinion of the site'}
+            <textarea rows={4} maxLength={2000} value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={fr ? 'Ce que tu aimes, ce qui te gêne…' : 'What you like, what bothers you…'} />
+          </label>
+          <label>{fr ? 'Tes recommandations pour améliorer Simboard' : 'Your suggestions to improve Simboard'}
+            <textarea rows={4} maxLength={2000} value={suggestion}
+              onChange={(e) => setSuggestion(e.target.value)}
+              placeholder={fr ? 'Une fonction, une catégorie, un changement…' : 'A feature, a category, a change…'} />
+          </label>
+          <button className="btn primary big" disabled={busy}>
+            {fr ? 'Envoyer mon avis' : 'Send my feedback'}
+          </button>
+        </form>
+      ) : (
+        <div className="empty">
+          <p>{fr ? 'Connecte-toi pour donner ton avis.' : 'Log in to give feedback.'}</p>
+          <button className="btn primary" onClick={() => go('auth')}>{t.login}</button>
+        </div>
+      )}
+      {profile?.role === 'admin' && (
+        <>
+          <h2>{fr ? 'Avis reçus (admin)' : 'Received feedback (admin)'}</h2>
+          {list.length === 0
+            ? <p>{fr ? 'Aucun avis pour le moment.' : 'No feedback yet.'}</p>
+            : list.map((f) => (
+              <article key={f.id} className="card">
+                <div className="cardbody">
+                  <p>{'⭐'.repeat(f.rating || 0)} — {f.author?.display_name || f.author?.username || '?'}</p>
+                  {f.message && <p>{f.message}</p>}
+                  {f.suggestion && <p>💡 {f.suggestion}</p>}
+                </div>
+              </article>
+            ))}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Premium({ t, lang }) {
   const fr = lang === 'fr';
   return (
@@ -1642,88 +1927,200 @@ function Premium({ t, lang }) {
 const PAGES = {
   install: {
     fr: ['Comment installer un CC', [
-      'Télécharge le fichier (.package ou .zip) depuis la fiche de la création.',
-      'Si c’est un .zip, décompresse-le.',
-      'Place les fichiers .package dans Documents > Electronic Arts > Les Sims 4 > Mods.',
-      'Dans le jeu : Options > Autre > coche « Activer le contenu personnalisé et les mods » (et « Mods de script autorisés » pour les mods), puis redémarre le jeu.',
-      'Les CC et mods ne fonctionnent que sur PC et Mac.',
+      '## Télécharger',
+      'Depuis la fiche de la création, clique sur le bouton de téléchargement. Si le fichier est un .zip, décompresse-le d’abord.',
+      '## Installer',
+      'Place les fichiers .package (et .ts4script pour les mods) dans Documents > Electronic Arts > Les Sims 4 > Mods. Tu peux créer des sous-dossiers pour t’organiser, un seul niveau de profondeur maximum pour les mods de script.',
+      '## Activer dans le jeu',
+      'Dans Les Sims 4 : Options > Autre > coche « Activer le contenu personnalisé et les mods », et « Mods de script autorisés » si tu installes des mods. Redémarre ensuite le jeu.',
+      '## Bon à savoir',
+      'Les CC et mods ne fonctionnent que sur PC et Mac, pas sur console. Après une mise à jour du jeu, certains mods peuvent casser : vérifie les mises à jour chez le créateur. Si un CC n’apparaît pas, vérifie qu’il n’est pas dans un sous-dossier trop profond et que les packs requis sont bien installés.',
     ]],
     en: ['How to install CC', [
-      'Download the file (.package or .zip) from the creation page.',
-      'If it is a .zip, unzip it.',
-      'Put the .package files in Documents > Electronic Arts > The Sims 4 > Mods.',
-      'In game: Options > Other > tick “Enable Custom Content and Mods” (and “Script Mods Allowed” for mods), then restart.',
-      'CC and mods only work on PC and Mac.',
+      '## Download',
+      'From the creation page, click the download button. If the file is a .zip, unzip it first.',
+      '## Install',
+      'Put the .package files (and .ts4script for mods) in Documents > Electronic Arts > The Sims 4 > Mods. You can use subfolders to stay organised, one level deep at most for script mods.',
+      '## Enable in game',
+      'In The Sims 4: Options > Other > tick “Enable Custom Content and Mods”, and “Script Mods Allowed” if you install mods. Then restart the game.',
+      '## Good to know',
+      'CC and mods only work on PC and Mac, not on console. After a game update, some mods may break: check the creator for updates. If CC does not show up, make sure it is not buried in deep subfolders and that required packs are installed.',
     ]],
   },
   rules: {
     fr: ['Règles créateurs', [
-      'Publie uniquement tes propres créations. Le CC volé ou reposté sans autorisation est retiré.',
-      'Pas de logos de marques déposées dans les créations vendues (accès anticipé ou Premium).',
-      'Respecte les règles EA : l’accès anticipé payant doit rester temporaire, puis la création devient gratuite à la date annoncée.',
-      'Indique les packs requis, les conflits connus et les conditions d’utilisation.',
-      'Les publications passent en modération avant d’apparaître dans le fil.',
+      '## Tes créations, tes droits',
+      'Publie uniquement tes propres créations. Le CC volé, reposté sans autorisation ou présenté comme le tien alors qu’il ne l’est pas est retiré, et le compte peut être suspendu.',
+      '## Marques et contenu',
+      'Pas de logos de marques déposées dans les créations vendues ou en accès anticipé payant. Pas de contenu haineux, sexuel explicite impliquant des mineurs, ou illégal. Les créations doivent rester compatibles avec l’univers des Sims 4.',
+      '## Accès anticipé',
+      'Conformément aux règles d’EA, l’accès anticipé payant doit rester temporaire : indique une date de sortie gratuite et respecte-la. À cette date, la création devient téléchargeable gratuitement sur Simboard.',
+      '## Fiches complètes',
+      'Indique les packs requis, les conflits connus, le nombre de versions et tes conditions d’utilisation (recolors, redistribution…). Une fiche claire évite les signalements.',
+      '## Modération',
+      'Les publications des créateurs passent en modération avant d’apparaître dans le fil. Simboard peut refuser ou retirer une publication qui ne respecte pas ces règles, avec ou sans avertissement selon la gravité.',
+      '## Revenus',
+      'Quand les paiements directs seront actifs sur Simboard : 0 % de commission sur tes 3 premières publications payantes, puis 8 % en standard et 5 % en Créateur Pro, hors frais de paiement. En attendant, tu peux vendre via ton propre lien externe (Payhip, Gumroad…).',
     ]],
     en: ['Creator rules', [
-      'Only publish your own creations. Stolen or unauthorised reposted CC is removed.',
-      'No trademark logos in creations that are sold (early access or Premium).',
-      'Follow EA rules: paid early access must stay temporary, then the creation becomes free on the announced date.',
-      'State required packs, known conflicts and terms of use.',
-      'Publications go through moderation before appearing in the feed.',
+      '## Your creations, your rights',
+      'Only publish your own creations. Stolen CC, unauthorised reposts, or passing off someone else’s work as yours will be removed, and the account may be suspended.',
+      '## Trademarks and content',
+      'No trademark logos in creations that are sold or in paid early access. No hateful content, no explicit sexual content involving minors, nothing unlawful. Creations must fit The Sims 4 universe.',
+      '## Early access',
+      'Under EA rules, paid early access must stay temporary: set a free release date and honour it. On that date, the creation becomes free to download on Simboard.',
+      '## Complete listings',
+      'State required packs, known conflicts, the number of swatches and your terms of use (recolors, redistribution…). A clear listing prevents reports.',
+      '## Moderation',
+      'Creator publications go through moderation before appearing in the feed. Simboard may refuse or remove a publication that breaks these rules, with or without warning depending on severity.',
+      '## Earnings',
+      'When direct payments launch on Simboard: 0% commission on your first 3 paid publications, then 8% standard and 5% Creator Pro, excluding payment fees. Until then, you can sell via your own external link (Payhip, Gumroad…).',
     ]],
   },
   about: {
     fr: ['À propos de Simboard', [
-      'Simboard — CC Sims 4 est le Pinterest des CC, mods et terrains pour Les Sims 4 : découvre les créations par l’image, garde-les dans tes tableaux, suis tes créateurs préférés.',
-      'Projet de fan indépendant, non affilié à EA, Maxis ou Les Sims. Les créations appartiennent à leurs créateurs.',
-      'Contact : TikTok @simboard7.',
+      'Simboard — CC Sims 4 est le Pinterest des CC, mods et terrains pour Les Sims 4 : découvre les créations par l’image, garde-les dans tes tableaux, suis tes créateurs préférés, demande l’item de tes rêves et télécharge en un clic.',
+      '## Pour les joueuses et joueurs',
+      'Un fil visuel façon Pinterest, une recherche par image et par couleurs, des favoris, des tableaux et des demandes d’items personnalisés avec photo d’inspiration.',
+      '## Pour les créatrices et créateurs',
+      'Publie tes CC, mods et terrains, en téléchargement direct ou via ton lien externe, gratuitement ou en accès anticipé. Commission de 0 % sur tes 3 premières publications payantes, puis 8 % en standard et 5 % en Créateur Pro.',
+      '## Contact',
+      'E-mail : simsboard4@gmail.com · TikTok : @simboard7.',
+      'Simboard est un projet de fan indépendant, non affilié à Electronic Arts, Maxis ou Les Sims. Les créations appartiennent à leurs créateurs respectifs.',
     ]],
     en: ['About Simboard', [
-      'Simboard — CC Sims 4 is the Pinterest for Sims 4 CC, mods and lots: discover creations by image, keep them in boards, follow your favourite creators.',
-      'Independent fan project, not affiliated with EA, Maxis or The Sims. Creations belong to their creators.',
-      'Contact: TikTok @simboard7.',
+      'Simboard — CC Sims 4 is the Pinterest for Sims 4 CC, mods and lots: discover creations by image, keep them in boards, follow your favourite creators, request the item of your dreams and download in one click.',
+      '## For players',
+      'A Pinterest-style visual feed, search by image and colours, favourites, boards and custom item requests with an inspiration photo.',
+      '## For creators',
+      'Publish your CC, mods and lots, as a direct download or via your external link, free or in early access. 0% commission on your first 3 paid publications, then 8% standard and 5% Creator Pro.',
+      '## Contact',
+      'Email: simsboard4@gmail.com · TikTok: @simboard7.',
+      'Simboard is an independent fan project, not affiliated with Electronic Arts, Maxis or The Sims. Creations belong to their respective creators.',
     ]],
   },
   legal: {
-    fr: ['Mentions légales (brouillon à compléter)', [
-      'Éditeur du site : [nom ou raison sociale à compléter avant ouverture publique].',
-      'Contact : [e-mail de contact à compléter] · TikTok @simboard7.',
-      'Hébergement : Cloudflare Pages (Cloudflare, Inc.). Base de données et fichiers : Supabase.',
-      'Simboard est un projet de fan non affilié à Electronic Arts, Maxis ou Les Sims. Les Sims est une marque d’Electronic Arts.',
+    fr: ['Mentions légales', [
+      '## Éditeur du site',
+      'Simboard — CC Sims 4, projet de fan édité par sa fondatrice. Contact : simsboard4@gmail.com · TikTok : @simboard7.',
+      '## Hébergement',
+      'Le site est hébergé par Cloudflare, Inc. (101 Townsend Street, San Francisco, CA 94107, États-Unis — cloudflare.com). Les comptes, la base de données et les images sont hébergés par Supabase, Inc. (supabase.com), sur des serveurs situés en Europe. Les fichiers de créations sont stockés sur Cloudflare R2.',
+      '## Propriété intellectuelle',
+      'Les Sims, The Sims et le logo plumbob sont des marques d’Electronic Arts Inc. Simboard est un projet de fan non affilié à Electronic Arts, Maxis ou Les Sims, et n’est ni approuvé ni sponsorisé par eux.',
+      'Chaque création publiée sur Simboard reste la propriété de son créateur. Les images, textes et éléments graphiques propres à Simboard ne peuvent pas être réutilisés sans autorisation.',
+      '## Contenus publiés par les membres',
+      'Les créations, commentaires, demandes et avis sont publiés par les membres sous leur responsabilité. Tout contenu illicite, volé ou contraire aux règles du site peut être signalé à simsboard4@gmail.com et sera retiré après vérification.',
+      '## Responsabilité',
+      'Simboard met tout en œuvre pour assurer la disponibilité du site, sans garantie d’absence d’interruption. Les fichiers téléchargés sont fournis par leurs créateurs ; Simboard ne garantit pas leur compatibilité avec toutes les versions du jeu.',
     ]],
-    en: ['Legal notice (draft to complete)', [
-      'Site publisher: [name or company to complete before public opening].',
-      'Contact: [contact email to complete] · TikTok @simboard7.',
-      'Hosting: Cloudflare Pages (Cloudflare, Inc.). Database and files: Supabase.',
-      'Simboard is a fan project not affiliated with Electronic Arts, Maxis or The Sims. The Sims is a trademark of Electronic Arts.',
+    en: ['Legal notice', [
+      '## Site publisher',
+      'Simboard — CC Sims 4, a fan project published by its founder. Contact: simsboard4@gmail.com · TikTok: @simboard7.',
+      '## Hosting',
+      'The site is hosted by Cloudflare, Inc. (101 Townsend Street, San Francisco, CA 94107, USA — cloudflare.com). Accounts, the database and images are hosted by Supabase, Inc. (supabase.com), on servers located in Europe. Creation files are stored on Cloudflare R2.',
+      '## Intellectual property',
+      'The Sims and the plumbob logo are trademarks of Electronic Arts Inc. Simboard is a fan project not affiliated with Electronic Arts, Maxis or The Sims, and is neither endorsed nor sponsored by them.',
+      'Each creation published on Simboard remains its creator’s property. Images, texts and graphic elements belonging to Simboard may not be reused without permission.',
+      '## Member-published content',
+      'Creations, comments, requests and feedback are published by members under their own responsibility. Any unlawful, stolen or rule-breaking content can be reported to simsboard4@gmail.com and will be removed after review.',
+      '## Liability',
+      'Simboard does its best to keep the site available, without guaranteeing uninterrupted access. Downloaded files are provided by their creators; Simboard does not guarantee compatibility with every version of the game.',
     ]],
   },
   terms: {
-    fr: ['Conditions générales d’utilisation (brouillon)', [
-      'En utilisant Simboard, tu acceptes ces conditions. Le site est fourni « en l’état », sans garantie de disponibilité.',
-      'Chaque création reste la propriété de son créateur ; le téléchargement donne un droit d’usage personnel dans Les Sims 4, sauf mention contraire du créateur.',
-      'Les contenus signalés peuvent être retirés après modération. Les comptes qui publient du contenu volé ou illicite peuvent être suspendus.',
-      'Aucun paiement n’est encaissé directement sur Simboard en phase 1 ; les achats via liens externes relèvent des conditions du vendeur et de sa plateforme.',
+    fr: ['Conditions générales d’utilisation', [
+      'Dernière mise à jour : 26 décembre 2026.',
+      '## 1. Objet',
+      'Les présentes conditions régissent l’utilisation de Simboard — CC Sims 4, plateforme de découverte, de publication et de téléchargement de contenus personnalisés (CC), mods et terrains pour le jeu Les Sims 4. En créant un compte ou en utilisant le site, tu acceptes ces conditions.',
+      '## 2. Compte',
+      'L’inscription est gratuite. Tu choisis un pseudo et un rôle, créatrice/créateur ou consommatrice/consommateur. Tu es responsable de la confidentialité de ton mot de passe et des activités réalisées depuis ton compte. Un compte par personne ; les pseudos trompeurs ou usurpant l’identité d’autrui sont interdits.',
+      '## 3. Publications des créateurs',
+      'En publiant une création, tu garantis en être l’auteur ou détenir les droits nécessaires, et tu accordes à Simboard le droit de l’afficher, de la promouvoir et de la distribuer aux membres dans le cadre du service. Tu restes propriétaire de ta création. Les publications passent en modération avant leur mise en avant dans le fil.',
+      '## 4. Téléchargements et usage des créations',
+      'Le téléchargement d’une création te donne un droit d’usage personnel dans Les Sims 4. Sauf autorisation expresse du créateur dans ses conditions d’utilisation, il est interdit de redistribuer, revendre, reposter ou présenter la création comme la tienne.',
+      '## 5. Accès anticipé et paiements',
+      'Certaines créations peuvent être proposées en accès anticipé payant, pour une durée limitée, avant de devenir gratuites à la date annoncée, conformément aux règles d’Electronic Arts. Aucun paiement n’est encaissé directement sur Simboard pour le moment : les achats effectués via les liens externes des créateurs (Payhip, Gumroad…) relèvent des conditions du vendeur et de sa plateforme, y compris pour les remboursements.',
+      '## 6. Demandes d’items et avis',
+      'Les demandes d’items et les avis publiés doivent rester respectueux et licites. Simboard et les créateurs ne sont pas tenus de réaliser une demande. Les photos d’inspiration déposées doivent t’appartenir ou être libres de droits.',
+      '## 7. Contenus interdits',
+      'Sont interdits : les contenus volés ou contrefaisants, les logos de marques dans les créations vendues, les propos haineux ou harcelants, les contenus sexuels explicites impliquant des mineurs, les logiciels malveillants et tout contenu illégal. Simboard peut retirer tout contenu et suspendre tout compte en cas de manquement, selon la gravité, avec ou sans avertissement préalable.',
+      '## 8. Signalement',
+      'Tout contenu problématique peut être signalé via le bouton de signalement ou à simsboard4@gmail.com. Les signalements sont examinés par la modération.',
+      '## 9. Disponibilité et responsabilité',
+      'Le site est fourni « en l’état », sans garantie de disponibilité permanente ni de compatibilité des fichiers avec toutes les versions du jeu. Simboard n’est pas responsable des dommages liés à l’installation de contenus tiers ; sauvegarde tes parties avant d’installer de nouveaux mods.',
+      '## 10. Évolution des conditions',
+      'Ces conditions peuvent évoluer, notamment lors de l’arrivée des paiements directs et de l’abonnement Premium. La version applicable est celle publiée sur cette page, avec sa date de mise à jour.',
+      '## 11. Droit applicable',
+      'Ces conditions sont soumises au droit français. En cas de litige, une solution amiable sera recherchée en priorité via simsboard4@gmail.com.',
     ]],
-    en: ['Terms of use (draft)', [
-      'By using Simboard you accept these terms. The site is provided “as is”, with no availability guarantee.',
-      'Each creation remains its creator’s property; downloading grants personal use in The Sims 4 unless the creator states otherwise.',
-      'Reported content may be removed after moderation. Accounts publishing stolen or unlawful content may be suspended.',
-      'No payment is taken directly on Simboard in phase 1; purchases via external links are governed by the seller’s and platform’s terms.',
+    en: ['Terms of use', [
+      'Last updated: 26 December 2026.',
+      '## 1. Purpose',
+      'These terms govern the use of Simboard — CC Sims 4, a platform for discovering, publishing and downloading custom content (CC), mods and lots for The Sims 4. By creating an account or using the site, you accept these terms.',
+      '## 2. Account',
+      'Registration is free. You choose a username and a role, creator or player. You are responsible for keeping your password confidential and for activity on your account. One account per person; misleading usernames or impersonation are prohibited.',
+      '## 3. Creator publications',
+      'By publishing a creation, you guarantee you are its author or hold the necessary rights, and you grant Simboard the right to display, promote and distribute it to members as part of the service. You remain the owner of your creation. Publications go through moderation before being featured in the feed.',
+      '## 4. Downloads and use of creations',
+      'Downloading a creation grants you personal use in The Sims 4. Unless the creator expressly allows it in their terms of use, redistributing, reselling, reposting or presenting the creation as your own is prohibited.',
+      '## 5. Early access and payments',
+      'Some creations may be offered in paid early access for a limited time before becoming free on the announced date, in line with Electronic Arts rules. No payment is taken directly on Simboard yet: purchases made through creators’ external links (Payhip, Gumroad…) are governed by the seller’s and platform’s terms, including refunds.',
+      '## 6. Item requests and feedback',
+      'Item requests and feedback must remain respectful and lawful. Simboard and creators are not obliged to fulfil a request. Inspiration photos you upload must be yours or rights-free.',
+      '## 7. Prohibited content',
+      'Prohibited: stolen or infringing content, trademark logos in sold creations, hateful or harassing speech, explicit sexual content involving minors, malware and any unlawful content. Simboard may remove content and suspend accounts for breaches, depending on severity, with or without prior warning.',
+      '## 8. Reporting',
+      'Problematic content can be reported via the report button or at simsboard4@gmail.com. Reports are reviewed by moderation.',
+      '## 9. Availability and liability',
+      'The site is provided “as is”, with no guarantee of permanent availability or of file compatibility with every game version. Simboard is not liable for damage caused by installing third-party content; back up your saves before installing new mods.',
+      '## 10. Changes to these terms',
+      'These terms may change, notably when direct payments and Premium launch. The applicable version is the one published on this page, with its update date.',
+      '## 11. Governing law',
+      'These terms are governed by French law. In case of dispute, an amicable solution will be sought first via simsboard4@gmail.com.',
     ]],
   },
   privacy: {
-    fr: ['Confidentialité (brouillon)', [
-      'Données collectées : e-mail et mot de passe (gérés par Supabase Auth), pseudo, bio, publications, favoris, tableaux, commentaires et compteurs de téléchargement.',
-      'Ces données servent uniquement au fonctionnement du site. Elles ne sont pas vendues.',
-      'Tu peux demander la suppression de ton compte et de tes données via le contact indiqué dans les mentions légales.',
-      'Le site utilise le stockage local du navigateur pour la langue et la session de connexion.',
+    fr: ['Politique de confidentialité', [
+      'Dernière mise à jour : 26 décembre 2026.',
+      '## Qui est responsable de tes données',
+      'Simboard — CC Sims 4. Pour toute question ou demande concernant tes données : simsboard4@gmail.com.',
+      '## Données collectées',
+      'À l’inscription : ton adresse e-mail, ton mot de passe (stocké de façon chiffrée par notre prestataire d’authentification, jamais visible par Simboard), ton pseudo et ton rôle (créatrice/créateur ou consommatrice/consommateur).',
+      'Lors de l’utilisation : ta bio et tes liens publics si tu les renseignes, tes publications et leurs images, tes favoris, tableaux, abonnements, likes, commentaires, demandes d’items (texte et photo), avis, signalements et compteurs de téléchargement.',
+      'Données techniques : le site utilise le stockage local de ton navigateur pour la langue choisie et ta session de connexion. Aucun cookie publicitaire ni traceur de mesure d’audience n’est déposé par Simboard.',
+      '## Pourquoi ces données',
+      'Uniquement pour faire fonctionner le service : créer et sécuriser ton compte, afficher tes publications, te permettre de télécharger, de suivre des créateurs, de faire des demandes et de donner ton avis, et assurer la modération. Tes données ne sont jamais vendues ni louées.',
+      '## Qui héberge tes données',
+      'Supabase (comptes, base de données et images, serveurs en Europe) et Cloudflare (hébergement du site et fichiers des créations). Ces prestataires agissent comme sous-traitants et n’utilisent pas tes données pour leur propre compte.',
+      '## Durée de conservation',
+      'Tes données sont conservées tant que ton compte existe. Si tu demandes la suppression de ton compte, tes données personnelles et tes publications sont supprimées, sous réserve des obligations légales de conservation.',
+      '## Tes droits',
+      'Conformément au RGPD, tu peux demander l’accès, la rectification, l’effacement, la limitation ou la portabilité de tes données, et t’opposer à leur traitement, en écrivant à simsboard4@gmail.com. Nous répondons dans un délai d’un mois. Tu peux aussi saisir la CNIL (cnil.fr) si tu estimes tes droits non respectés.',
+      '## Sécurité',
+      'Les mots de passe sont chiffrés, les accès à la base de données sont protégés par des règles de sécurité par utilisateur, et les fichiers en accès anticipé ne sont servis qu’aux personnes autorisées.',
+      '## Mineurs',
+      'Simboard s’adresse aux joueuses et joueurs de 13 ans et plus. Si tu as moins de 15 ans, l’accord d’un parent ou tuteur est requis pour créer un compte, conformément au droit français.',
     ]],
-    en: ['Privacy (draft)', [
-      'Data collected: email and password (handled by Supabase Auth), username, bio, publications, favourites, boards, comments and download counters.',
-      'This data is only used to run the site. It is never sold.',
-      'You can request deletion of your account and data via the contact in the legal notice.',
-      'The site uses browser local storage for language and login session.',
+    en: ['Privacy policy', [
+      'Last updated: 26 December 2026.',
+      '## Who is responsible for your data',
+      'Simboard — CC Sims 4. For any question or request about your data: simsboard4@gmail.com.',
+      '## Data collected',
+      'At registration: your email address, your password (stored encrypted by our authentication provider, never visible to Simboard), your username and your role (creator or player).',
+      'While using the site: your bio and public links if you add them, your publications and their images, favourites, boards, follows, likes, comments, item requests (text and photo), feedback, reports and download counters.',
+      'Technical data: the site uses your browser’s local storage for your chosen language and login session. Simboard sets no advertising cookies and no audience-measurement trackers.',
+      '## Why this data',
+      'Only to run the service: create and secure your account, display your publications, let you download, follow creators, make requests and give feedback, and handle moderation. Your data is never sold or rented.',
+      '## Who hosts your data',
+      'Supabase (accounts, database and images, servers in Europe) and Cloudflare (site hosting and creation files). These providers act as processors and do not use your data for their own purposes.',
+      '## Retention',
+      'Your data is kept as long as your account exists. If you ask to delete your account, your personal data and publications are deleted, subject to legal retention obligations.',
+      '## Your rights',
+      'Under the GDPR, you can request access, rectification, erasure, restriction or portability of your data, and object to its processing, by writing to simsboard4@gmail.com. We reply within one month. You can also contact the CNIL (cnil.fr) if you believe your rights are not respected.',
+      '## Security',
+      'Passwords are encrypted, database access is protected by per-user security rules, and early-access files are only served to authorised people.',
+      '## Minors',
+      'Simboard is intended for players aged 13 and over. If you are under 15, a parent or guardian’s consent is required to create an account, under French law.',
     ]],
   },
 };
@@ -1733,7 +2130,9 @@ function StaticPage({ lang, page }) {
   return (
     <section className="page narrow">
       <h1>{title}</h1>
-      {lines.map((line, i) => <p key={i}>{line}</p>)}
+      {lines.map((line, i) => line.startsWith('## ')
+        ? <h2 key={i} className="sectiontitle">{line.slice(3)}</h2>
+        : <p key={i}>{line}</p>)}
     </section>
   );
 }

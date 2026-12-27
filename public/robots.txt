@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://simsboard.simsboard4.workers.dev/sitemap.xml
